@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Prueba de conexión de la Cabra contra el Gorila</title>
+<style>body{margin:0;background:#123f33;color:#fff2d8;font:18px/1.5 system-ui,sans-serif;padding:24px 18px}main{max-width:560px;margin:auto}h1{font-size:26px;line-height:1.15;margin:0 0 6px}li{margin:6px 0}</style>
+</head>
+<body><main>
+<h1>Prueba de conexión</h1>
+<p>Dos jugadores automáticos se conectan por internet y juegan un partido, sin dibujarlo. Sirve para saber si acá se puede jugar de a dos.</p>
+<ul id="o" role="status"></ul>
+</main>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"}}</script>
+<script type="module">
+const o = document.getElementById('o'), di = (t, id) => { let l = id && document.getElementById(id); if (!l) { l = document.createElement('li'); if (id) l.id = id; o.append(l); } l.textContent = t; }, duerme = s => new Promise(r => setTimeout(r, s * 1000)), ahora = () => performance.now() / 1000;
+const hasta = async (f, s) => { const t = ahora(); while (ahora() - t < s) { if (f()) return ahora() - t; await duerme(0.05); } return -1; };
+const F = ['js/juego.js', 'js/amigo.js', 'js/cancha.js', 'js/personajes.js', 'js/piezas.js', 'js/refri.js', 'js/moreno.js', 'js/sonido.js', 'js/musica.js', 'js/sitio.js', 'js/otros/peerjs.min.js', 'musica/cumbia.mp3', 'portada.jpg'], r = await Promise.all(F.map(f => fetch(f).then(x => x.ok, () => false)));
+di(r.every(Boolean) ? 'Archivos del juego: todos.' : 'Faltan archivos: ' + F.filter((_, i) => !r[i]).join(', '));
+await import('three').then(m => di('Dibujo 3D (three ' + m.REVISION + '): carga.'), e => di('Dibujo 3D: no carga. ' + e.message));
+const [{ Sala, azarTexto }, { Duelo }, { CUERDAS, encordado }] = await Promise.all([import('./js/red.js'), import('./js/duelo.js'), import('./js/fisica.js')]);
+async function partido(nombre, id, corta) {
+  const codigo = azarTexto(6), P = [null, null], S = [], enc = encordado(CUERDAS[0], 21); let fuera = false;
+  const mk = i => new Sala({ codigo, anfitrion: i === 0, al: { mensaje: m => P[i]?.recibe(m), entra() {}, silencio() {}, llena() { fuera = true; } } });
+  S[0] = mk(0); if (corta) corta(S[0]); await duerme(1); S[1] = mk(1); if (corta) corta(S[1]);
+  const t = await hasta(() => S[0].otro && S[1].otro, 25); if (t < 0) { di(`${nombre}: no conecta.`, id); S.forEach(s => s.cierra()); return; }
+  await duerme(6); const via = S[1].dir.vivo ? 'directo' : 'sin directo', car = S[1].vias.map((v, i) => ['EMQX', 'HiveMQ'][i] + (v.vivo ? ' sí' : ' no')).join(', '), vta = () => Math.round(Math.max(S[0].vuelta, S[1].vuelta) * 1000);
+  di(`${nombre}: conecta en ${t.toFixed(1)} s (${via}; ${car}). Ida y vuelta: ${vta()} ms. Jugando.`, id);
+  const Q = ['gorila', 'moreno'], L = [[], []]; for (const i of [0, 1]) P[i] = new Duelo({ yo: Q[i], rival: Q[1 - i], primero: i, encRival: enc, meta: 3, manda: m => S[i].di(m), vuelta: () => S[i].vuelta });
+  let u = ahora(); const e = [{}, {}], t0 = u; let quieto = 0;
+  while (ahora() - t0 < 150 && !P.every(p => p.fase === 'fin')) {
+    await duerme(0.012); const a = ahora(), d = Math.min(0.05, a - u); u = a;
+    P.forEach((p, i) => { const q = p.j[0].plan; if (p.fase === 'saque' && p.sacador === 0 && !p.sacando && p.quieto > 0.9) p.gesto({ ang: 0.1, p: 0.5 }); if (p.fase === 'punto' && p.ultimo === 1 && q && !q.lejos) { if (e[i].q !== q) { e[i].q = q; e[i].e = (Math.random() + Math.random() - 1) * 0.24; } if (!p.pedido && p.t > q.t + e[i].e) p.gesto({ ang: (Math.random() - 0.5) * 1.2, p: 0.3 + Math.random() * 0.6 }); }
+      p.atiende(d); const s = p.escala(); if (s < 0.2) quieto += d; p.paso(d * s * 0.94); for (const v of p.eventos()) if (v.tipo === 'punto') L[i].push(i ? [...p.pts].reverse().join('-') : p.pts.join('-')); });
+  }
+  const ok = P.every(p => p.fase === 'fin') && L[0].join() === L[1].join(); di(`${nombre}: ${ok ? 'partido completo y los dos vieron lo mismo' : 'algo no calzó'} (${L[0].at(-1)}). Conectó en ${t.toFixed(1)} s, ${via}; ${car}. Ida y vuelta: ${vta()} ms. Esperas: ${quieto.toFixed(1)} s de ${(ahora() - t0).toFixed(0)}.`, id); S.forEach(s => s.cierra()); if (fuera) di('Aviso: la sala dijo que estaba llena.');
+}
+await partido('Por todos los caminos', 'p1'); await partido('Solo por el camino de respaldo', 'p2', s => { s.dir.cierra(); s.dir.con.clear(); }); di('Prueba terminada.');
+</script></body></html>

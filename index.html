@@ -119,6 +119,6 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;heigh
 </section>
 <div id="espera" role="status">Regando la cancha</div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js"}}</script>
-<script type="module">import('./js/juego.js').catch(e=>{console.error(e);document.getElementById('espera').textContent='No se pudo cargar el juego. Revisa la conexión y vuelve a abrirlo.'})</script>
+<script type="module">import('./js/juego.js').catch(e=>{console.error(e);document.getElementById('espera').textContent=document.createElement('canvas').getContext('webgl2')?'No se pudo cargar el juego. Revisa la conexión y vuelve a abrirlo.':'Este navegador no puede mostrar el juego en 3D. Ábrelo en Chrome o en Safari.'})</script>
 </body>
 </html>
