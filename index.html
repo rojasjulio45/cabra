@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<title>La Cabra contra el Gorila</title>
+<meta name="description" content="Tenis en arcilla para el teléfono. Juega solo o desafía a un amigo.">
+<meta property="og:type" content="website"><meta property="og:locale" content="es_CL">
+<meta property="og:title" content="La Cabra contra el Gorila"><meta property="og:description" content="Te desafían a un partido de tenis en arcilla. Elige quién eres y entra.">
+<meta property="og:url" content="https://rojasjulio45.github.io/cabra/"><meta property="og:image" content="https://rojasjulio45.github.io/cabra/portada.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23dcf04a'/%3E%3Cpath d='M5 8c7 4 7 12 0 16M27 8c-7 4-7 12 0 16' fill='none' stroke='%23fff' stroke-width='2.4'/%3E%3C/svg%3E">
+<meta name="claude:search" content="Juego de tenis en 3D para el teléfono con cuatro personajes: una cabra flaca vestida de blanco, un gorila escocés de mostacho y whisky, un refrigerador que da portazos y el Moreno, chico y rapidísimo, del lago Tahoe. Se juega en una cancha de arcilla con la cordillera al fondo. Suena una cumbia original de fiesta. Se desliza el dedo para sacar y pegar, se elige cuerda y tensión de la raqueta y se juega un tie-break a siete. Juego casual, caricatura, tenis, minijuego de un dedo.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap">
+<style>
+/* Afiche de torneo: verde de letrero, crema, arcilla y el amarillo de la pelota solo para jugar. */
+:root{--verde:#123f33;--hondo:#0b2a22;--crema:#fff2d8;--bola:#dcf04a;--arc:#c4532b;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;overflow:hidden;background:#b75330}
+body{margin:0;color:var(--crema);font:600 17px/1.25 "Barlow Semi Condensed","Arial Narrow",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+h1,h2,p{margin:0}button,input{font:inherit;color:inherit}button{cursor:pointer}
+[hidden]{display:none!important}:focus-visible{outline:3px solid var(--bola);outline-offset:3px}
+.slab{font-family:"Alfa Slab One",Rockwell,Georgia,serif;font-weight:400}
+.v{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#titulo{position:fixed;left:0;right:0;top:max(18px,env(safe-area-inset-top,0px));text-align:center;color:var(--hondo);pointer-events:none;padding:0 16px}
+#titulo h1{font-size:clamp(30px,9.6vw,58px);line-height:.98;text-wrap:balance}
+.hoja{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:min(100%,500px);max-height:calc(100% - 84px);overflow-y:auto;background:var(--verde);padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));border-radius:18px 18px 0 0;display:grid;gap:12px}
+.dos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.op{position:relative;display:block;border:2px solid #ffffff38;border-radius:10px;padding:9px 12px;min-height:58px;cursor:pointer}
+.op b{display:block;font-size:19px;line-height:1.1}.op small{font-size:14.5px;font-weight:500;color:#e4d9bf}
+.op input,.seg input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;width:100%;height:100%}
+.op:has(:checked){background:var(--crema);color:var(--hondo);border-color:var(--crema)}.op:has(:checked) small{color:#4d5f4b}
+.op:has(:focus-visible),.seg label:has(:focus-visible){outline:3px solid var(--bola);outline-offset:2px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--hondo);border-radius:10px;padding:4px}
+.seg label{position:relative;display:grid;place-items:center;min-height:44px;border-radius:7px;cursor:pointer}
+.seg label:has(:checked){background:var(--crema);color:var(--hondo)}
+.seg.cuatro{grid-template-columns:repeat(4,minmax(0,1fr))}
+.quienes{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px 12px}.quienes p{grid-column:2;margin:-2px 0 4px}
+.fila{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:50px;padding:8px 14px;background:none;border:2px solid #ffffff38;border-radius:10px;text-align:left}
+.fila span:last-child{color:#e4d9bf;font-weight:500;text-align:right}
+.jugar{min-height:58px;border:0;border-radius:12px;background:var(--bola);color:var(--hondo);font-size:23px;width:100%}
+.jugar:active{transform:translateY(2px)}
+.otro{min-height:48px;border:2px solid #ffffff55;border-radius:10px;background:none;width:100%}
+.par{display:grid;grid-template-columns:minmax(0,1fr) 50px;gap:8px}.nota{border:2px solid #ffffff38;border-radius:10px;background:none;display:grid;place-items:center;padding:0}.nota svg{width:25px;height:25px;fill:none;stroke:var(--crema);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.nota[aria-pressed=true] .raya{display:none}.nota[aria-pressed=false]{opacity:.7}
+#b-mus2::after{content:": sí"}#b-mus2[aria-pressed=false]::after{content:": no"}
+.lanza{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}.lanza .otro{min-height:58px}a.otro{display:grid;place-items:center;color:inherit;text-decoration:none;text-align:center}.lanza:has(>[hidden]+[hidden]){grid-template-columns:minmax(0,1fr)}
+button:disabled{opacity:.55;cursor:default}.seg label:has(:disabled){opacity:.35}
+#reto{display:none;font-size:20px;line-height:1.15;text-wrap:balance}.reto #reto{display:block;order:-1}.reto #l-ri,.reto #contra,.reto #l-ni,.reto #niveles,.reto #record{display:none}
+#sala h2{font-size:28px;line-height:1.05}#s-url{background:var(--hondo);border-radius:10px;padding:12px 14px;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}#s-estado{font-size:16px;color:var(--crema)}
+#corte{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);background:var(--verde);padding:12px 18px;border-radius:10px;font-size:19px;text-align:center;width:max-content;max-width:calc(100% - 32px)}
+.chico{font-size:14px;font-weight:500;color:#e4d9bf;line-height:1.3}
+.barras{display:grid;gap:7px}.barras div{display:grid;grid-template-columns:74px minmax(0,1fr) 28px;align-items:center;gap:10px;font-size:16px}
+.barras i{height:10px;border-radius:5px;background:var(--hondo);overflow:hidden;display:block}.barras u{display:block;height:100%;background:var(--bola);border-radius:5px;transition:width .2s}
+.barras em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+.kg{display:flex;justify-content:space-between;align-items:baseline}.kg output{font-size:22px}
+input[type=range]{appearance:none;-webkit-appearance:none;width:100%;height:40px;background:none;margin:0;display:block;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:var(--hondo)}input[type=range]::-moz-range-track{height:8px;border-radius:4px;background:var(--hondo)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-11px;border-radius:50%;background:var(--bola);border:0}input[type=range]::-moz-range-thumb{width:30px;height:30px;border-radius:50%;background:var(--bola);border:0}
+.ends{display:flex;justify-content:space-between;margin-top:-6px}
+#hud{position:fixed;inset:0;pointer-events:none}
+#marca{position:absolute;left:12px;top:max(12px,env(safe-area-inset-top,0px));background:var(--verde);border-radius:8px;overflow:hidden;min-width:172px}
+#marca div{display:grid;grid-template-columns:14px minmax(0,1fr) 42px;align-items:center;gap:8px;padding-left:10px;height:36px;font-size:18px}
+#marca div+div{border-top:1px solid #ffffff2b}#marca i{width:11px;height:11px;border-radius:50%}#marca .s i{background:var(--bola)}
+#marca b{height:100%;display:grid;place-items:center;background:var(--crema);color:var(--hondo);font-size:20px}
+#carga{height:9px;background:var(--hondo)}#carga u{display:block;height:100%;width:0;background:var(--arc);transition:width .25s}#carga.llena u{background:var(--bola);animation:late .5s infinite alternate}@keyframes late{to{opacity:.45}}
+.bot{position:absolute;right:12px;top:max(12px,env(safe-area-inset-top,0px));display:flex;gap:8px;pointer-events:auto}
+.bot button{width:46px;height:46px;border:0;border-radius:10px;background:var(--verde);display:grid;place-items:center}.bot svg{width:24px;height:24px;fill:none;stroke:var(--crema);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#aviso{position:absolute;left:50%;top:24%;transform:translate(-50%,-50%);width:calc(100% - 32px);max-width:620px;text-align:center;text-shadow:0 3px 0 var(--hondo),0 0 16px #0b2a2299}
+#aviso b{display:block;font-size:clamp(28px,8.7vw,62px);line-height:1;text-wrap:balance}#aviso span{display:inline-block;margin-top:10px;font-size:18px;background:var(--verde);padding:7px 13px;border-radius:8px;text-shadow:none;max-width:420px}
+#aviso.pum b{animation:pum .32s cubic-bezier(.2,1.6,.4,1)}@keyframes pum{from{transform:scale(1.7) rotate(-4deg);opacity:0}}
+#pista{position:absolute;left:50%;bottom:calc(26px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--verde);padding:10px 16px;border-radius:10px;font-size:19px;text-align:center;width:max-content;max-width:calc(100% - 32px)}
+#globo{position:absolute;left:0;top:0;font-size:24px;text-shadow:0 2px 0 var(--hondo);white-space:nowrap}
+#final h2{font-size:clamp(26px,8vw,38px);line-height:1.02;text-wrap:balance}#sala .dos .jugar{font-size:19px}#final dl{margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#final dl div{background:var(--hondo);border-radius:10px;padding:9px 10px}#final dt{font-size:14px;font-weight:500;color:#e4d9bf;line-height:1.15}#final dd{margin:0;font-size:25px}
+#espera{position:fixed;inset:0;background:var(--verde);display:grid;place-content:center;text-align:center;padding:24px;font-size:19px}
+@media (min-width:900px){#panel,#raqueta,#sala,#final{left:auto;right:32px;bottom:50%;transform:translateY(50%);border-radius:18px;width:420px}#titulo{right:452px}}
+@media (orientation:landscape) and (max-height:499px){.hoja{left:auto;right:0;top:0;bottom:0;transform:none;width:min(50%,390px);max-height:none;border-radius:0;align-content:safe center;gap:7px;padding:10px max(14px,env(safe-area-inset-right,0px)) 10px 14px}#titulo{right:min(50%,390px);top:10px}#titulo h1{font-size:24px}#aviso{top:22%}#pista{bottom:12px}.barras{gap:3px}input[type=range]{height:32px}}
+@media (max-height:640px) and (max-width:899px){.hoja{gap:8px;padding-top:12px}.quienes{gap:6px 12px}.op{min-height:52px;padding:6px 10px}.jugar,.lanza .otro{min-height:50px}#titulo h1{font-size:28px}}
+</style>
+<canvas id="gl" tabindex="0" aria-label="Cancha de tenis. Desliza para pegar. En teclado: espacio para pegar, flechas a los lados para apuntar, flecha abajo para una dejada."></canvas>
+<header id="titulo" hidden><h1 class="slab" id="t-duelo">La Cabra contra el Gorila</h1></header>
+<section id="panel" class="hoja" aria-label="Elegir partido" hidden>
+ <div class="quienes"><span id="l-yo">Tú</span><div class="seg cuatro" role="radiogroup" aria-labelledby="l-yo" id="quien"></div><p class="chico" id="es"></p><span id="l-ri">Contra</span><div class="seg cuatro" role="radiogroup" aria-labelledby="l-ri" id="contra"></div><span id="l-ni">Nivel</span><div class="seg" role="radiogroup" aria-labelledby="l-ni" id="niveles"></div></div>
+ <p id="reto" role="status"></p>
+ <div class="par"><button class="fila" id="b-raqueta" type="button"><span>Raqueta</span><span id="r-res"></span></button><button class="nota" id="b-mus" type="button" aria-label="Música" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/><path class="raya" d="M3 3l18 18"/></svg></button></div>
+ <div class="dos lanza"><button class="jugar slab" id="b-jugar" type="button">Jugar</button><button class="otro" id="b-amigo" type="button">Con un amigo</button><a class="otro" id="a-amigo" target="_blank" rel="noopener" hidden>Con un amigo</a></div>
+ <p id="nota" class="chico" role="status" hidden></p>
+ <p class="chico" id="record" hidden></p>
+</section>
+<section id="raqueta" class="hoja" aria-label="Encordar la raqueta" hidden>
+ <div class="dos" role="radiogroup" aria-label="Cuerda" id="cuerdas"></div>
+ <div class="barras" id="barras"></div>
+ <div><div class="kg"><label for="kg">Tensión</label><output id="kg-v" for="kg"></output></div><input type="range" id="kg" min="17" max="27" step="0.5" value="21"><div class="ends chico"><span>Más salida</span><span>Más control</span></div></div>
+ <p class="chico">Puntajes de Tennis Warehouse. Cómo cambian con la tensión lo decide el juego.</p>
+ <button class="jugar slab" id="b-lista" type="button">Lista</button>
+</section>
+<section id="sala" class="hoja" aria-label="Invitar a un amigo" hidden>
+ <h2 class="slab">Invita a un amigo</h2><p>Mándale este enlace. Cuando entre y elija jugador, el partido parte solo.</p>
+ <p id="s-url"></p>
+ <button class="jugar slab" id="b-manda" type="button">Mandar enlace</button>
+ <div class="dos"><button class="otro" id="b-copia" type="button">Copiar enlace</button><button class="otro" id="b-vuelve" type="button">Volver</button></div>
+ <p class="chico" id="s-estado" role="status"></p>
+</section>
+<div id="hud" hidden>
+ <div id="marca" aria-label="Marcador"><div id="m0"><i></i><span></span><b class="slab">0</b></div><div id="m1"><i></i><span></span><b class="slab">0</b></div><p id="carga" title="Golpe especial"><u></u></p></div>
+ <div class="bot"><button id="b-son" type="button" aria-label="Silenciar" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="ondas" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button><button id="b-pausa" type="button" aria-label="Pausa"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button></div>
+ <div id="aviso" role="status"><b class="slab"></b><span></span></div>
+ <p id="pista" hidden></p><div id="globo" class="slab" aria-hidden="true"></div><p id="corte" role="status" hidden>Se cortó con tu rival. Esperando a que vuelva.</p>
+</div>
+<section id="pausa" class="hoja" aria-label="Pausa" hidden><h2 class="slab" id="t-pausa">Pausa</h2><p id="p-dos" hidden>De a dos no hay pausa: tu rival te está esperando.</p><p class="chico">Desliza cuando el aro se cierra sobre la pelota. Rápido pega fuerte, hacia abajo es dejada. Con un toque en la cancha te mueves antes.</p><button class="jugar slab" id="b-seguir" type="button">Seguir</button><div class="dos"><button class="otro" id="b-mus2" type="button" aria-pressed="true">Música</button><button class="otro" id="b-salir" type="button">Salir del partido</button></div></section>
+<section id="final" class="hoja" aria-label="Resultado" hidden>
+ <h2 class="slab" id="f-t"></h2><p id="f-s"></p><dl id="f-d"></dl>
+ <button class="jugar slab" id="b-rev" type="button">Revancha</button>
+ <div class="dos"><button class="otro" id="b-cop" type="button">Copiar resultado</button><button class="otro" id="b-cam" type="button">Cambiar jugador</button></div>
+</section>
+<div id="espera" role="status">Regando la cancha</div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js"}}</script>
+<script type="module">import('./js/juego.js').catch(e=>{console.error(e);document.getElementById('espera').textContent='No se pudo cargar el juego. Revisa la conexión y vuelve a abrirlo.'})</script>
+</body>
+</html>
