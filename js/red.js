@@ -2,17 +2,18 @@
 // de mensajes (MQTT), por si la red del celular no deja el directo. Cada aviso va por los dos y se usa el que llegue primero.
 const LETRAS = 'abcdefghjkmnpqrstuvwxyz23456789', PRE = 'cabraygorila1';
 const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname), Q = new URLSearchParams(local ? location.search : '');
-const CARTEROS = Q.get('mq') ? [Q.get('mq')] : ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
+// El de shiftr.io usa la puerta 443, la misma de cualquier página: sirve en redes que cierran las demás. Su clave es pública, la da el servicio.
+const CARTEROS = Q.get('mq') ? [{ url: Q.get('mq') }] : [{ n: 'EMQX', url: 'wss://broker.emqx.io:8084/mqtt' }, { n: 'HiveMQ', url: 'wss://broker.hivemq.com:8884/mqtt' }, { n: 'shiftr', url: 'wss://public.cloud.shiftr.io:443/', quien: 'public', clave: 'public' }];
 const DIRECTO = Q.get('ps') === 'no' ? null : Q.get('ps') ? { host: '127.0.0.1', port: +Q.get('ps'), path: '/', secure: false, config: { iceServers: [] } } : {}, DEMORA = +Q.get('demora') || 0;
 export const azarTexto = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), v => LETRAS[v % LETRAS.length]).join('');
 export const esCodigo = c => /^[a-z2-9]{6}$/.test(c);
 
 /** Lo mínimo de MQTT 3.1.1 para suscribirse a un tema y publicar en otro. */
 class Cartero {
-  constructor(url, oye, llega) { Object.assign(this, { url, oye, llega, vivo: false, cerrado: false, intento: 0 }); this.abre(); }
+  constructor({ n, url, quien, clave }, oye, llega) { Object.assign(this, { n, url, quien, clave, oye, llega, vivo: false, cerrado: false, intento: 0 }); this.abre(); }
   abre() {
     if (this.cerrado) return; clearTimeout(this.rel); let w; try { w = this.w = new WebSocket(this.url, 'mqtt'); } catch { return; } w.binaryType = 'arraybuffer'; this.resto = new Uint8Array(0);
-    w.onopen = () => this.envia(0x10, [...this.txt('MQTT'), 4, 2, 0, 40, ...this.txt(PRE + azarTexto(10))]);
+    w.onopen = () => this.envia(0x10, [...this.txt('MQTT'), 4, this.quien ? 0xc2 : 2, 0, 40, ...this.txt(PRE + azarTexto(10)), ...(this.quien ? [...this.txt(this.quien), ...this.txt(this.clave)] : [])]);
     w.onmessage = e => { if (w === this.w && e.data instanceof ArrayBuffer) this.lee(new Uint8Array(e.data)); };
     w.onclose = () => { if (w !== this.w) return; this.vivo = false; clearInterval(this.pul); if (!this.cerrado) this.rel = setTimeout(() => this.abre(), Math.min(8000, 700 * 2 ** this.intento++)); };
   }
@@ -57,18 +58,20 @@ export class Sala {
   constructor({ codigo, anfitrion, al }) {
     Object.assign(this, { codigo, anfitrion, al, yo: azarTexto(8), otro: null, sale: [], sec: 0, rec: 0, espera: new Map(), vuelta: 0.15, oido: 0, cerrada: false, tuyo: null });
     const base = `${PRE}/${codigo}/`, llega = t => (DEMORA ? setTimeout(() => this.llega(t), DEMORA * (0.8 + Math.random() * 0.6)) : this.llega(t)); this.hacia = base + (anfitrion ? 'b' : 'a');
-    this.vias = CARTEROS.map(u => new Cartero(u, base + (anfitrion ? 'a' : 'b'), llega)); this.dir = new Directo(codigo, anfitrion, llega);
+    this.nace = performance.now(); this.pulso = 0; this.vias = CARTEROS.map(u => new Cartero(u, base + (anfitrion ? 'a' : 'b'), llega)); this.dir = new Directo(codigo, anfitrion, llega);
     this.lat = setInterval(() => this.late(), 350); this.ve = () => { if (!document.hidden) this.despierta(); }; document.addEventListener('visibilitychange', this.ve); addEventListener('online', this.ve);
   }
   get lista() { return this.dir.vivo || this.vias.some(v => v.vivo); }
   get segundosCallado() { return this.otro ? (performance.now() - this.oido) / 1000 : 0; }
   despierta() { for (const v of this.vias) v.despierta(); this.dir.despierta(); }
-  bota(o) { const t = JSON.stringify(o); this.dir.manda(t); for (const v of this.vias) v.manda(this.hacia, t); }
+  bota(o, soloDirecto) { const t = JSON.stringify(o); this.dir.manda(t); if (soloDirecto) return; for (const v of this.vias) v.manda(this.hacia, t); }
   sobre(m) { const h = performance.now(); return { v: 1, y: this.yo, o: this.otro, r: this.rec, t: Math.round(h), e: this.tuyo ? [this.tuyo.t, Math.round(h - this.tuyo.h)] : 0, ...m }; }
   /** Manda algo que tiene que llegar sí o sí. */
   di(c) { const x = { s: ++this.sec, c, h: performance.now() }; this.sale.push(x); if (this.otro) this.bota(this.sobre({ s: x.s, c })); }
   late() {
-    if (this.cerrada) return; const h = performance.now(); if (this.otro || !this.anfitrion) this.bota(this.sobre({}));
+    if (this.cerrada) return; const h = performance.now(); this.al.red?.(this.lista, (h - this.nace) / 1000);
+    // con el camino directo andando, a los carteros se les molesta poco
+    if (this.otro || !this.anfitrion) this.bota(this.sobre({}), this.otro && this.dir.vivo && this.pulso++ % 4 !== 0);
     if (this.otro) { for (const x of this.sale.slice(0, 6)) if (h - x.h > Math.max(450, this.vuelta * 1500)) { x.h = h; this.bota(this.sobre({ s: x.s, c: x.c })); } this.al.silencio?.(this.segundosCallado); }
   }
   llega(texto) {

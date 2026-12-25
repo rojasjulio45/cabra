@@ -13,7 +13,7 @@ const mia = () => ({ quien: J.op.yo, cuerda: J.op.cuerda, kg: J.op.kg });
 async function despierto(v) { try { if (v) luz ??= await navigator.wakeLock.request('screen'); else { await luz?.release(); luz = null; } } catch { luz = null; } }
 
 function abre(codigo, anfitrion) {
-  sala = new Sala({ codigo, anfitrion, al: { mensaje, silencio, llena, entra() { if (anfitrion) { if (estado !== 'invita') { cierraPartido('Tu rival volvió a entrar.'); estado = 'invita'; J.muestra('sala'); } sala.di({ h: 'sala', quien: J.op.yo }); dice('Abrieron el enlace. Tu rival está eligiendo jugador.'); } } } });
+  sala = new Sala({ codigo, anfitrion, al: { mensaje, silencio, llena, red, entra() { if (anfitrion) { if (estado !== 'invita') { cierraPartido('Tu rival volvió a entrar.'); estado = 'invita'; J.muestra('sala'); } sala.di({ h: 'sala', quien: J.op.yo }); dice('Abrieron el enlace. Tu rival está eligiendo jugador.'); } } } });
 }
 /** El que invita */
 export function invita() {
@@ -54,6 +54,11 @@ function silencio(s) {
   const mal = s > 2.6; if (estado === 'invita') { if (sala.otro && s > 6) dice('Esperando a que vuelva a entrar.'); return; }
   if (estado === 'llega' || estado === 'entro') { if (mal) $('reto').textContent = 'Se cortó. Esperando a tu rival.'; else if (otro && estado === 'llega') $('reto').textContent = `Te desafía ${FICHAS[otro.quien].art}. Elige quién eres.`; return; }
   $('corte').hidden = !mal || estado !== 'juego'; if (s > 60) sale('Tu rival no volvió.');
+}
+let sinRed = false;
+function red(lista, s) {
+  const mal = !lista && s > 9; if (mal === sinRed) return; sinRed = mal; const t = mal ? 'No logro conectarme. Revisa tu internet o prueba con los datos del celular.' : null;
+  if (estado === 'invita' && !sala.otro) dice(t || 'Esperando a que entre.'); else if (estado === 'llega' && !otro) $('reto').textContent = t || 'Buscando a quien te invitó. Tiene que tener el juego abierto.';
 }
 function llena() { sale('En ese partido ya hay dos jugando. Puedes crear el tuyo.'); }
 
