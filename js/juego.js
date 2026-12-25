@@ -14,6 +14,7 @@ const $ = i => document.getElementById(i), lim = (v, a, b) => Math.max(a, Math.m
 const guarda = { lee(k, d) { try { return JSON.parse(localStorage.getItem('cabra.' + k)) ?? d; } catch { return d; } }, pon(k, v) { try { localStorage.setItem('cabra.' + k, JSON.stringify(v)); } catch { /* sin memoria se juega igual */ } } };
 const op = Object.assign({ yo: 'cabra', rival: 'gorila', nivel: 'suave', cuerda: 'alu', kg: KG_BASE, mudo: false, musica: true }, guarda.lee('op', {})), hist = Object.assign({ jugados: 0, ganados: 0, peloteo: 0 }, guarda.lee('hist', {}));
 const cuerda = () => CUERDAS.find(c => c.id === op.cuerda) || CUERDAS[0];
+if (op.v !== 2) Object.assign(op, { v: 2, musica: true, mudo: false }); // al estrenar la cumbia, parte sonando
 const QUIENES = Object.keys(FICHAS); if (!FICHAS[op.yo]) op.yo = 'cabra'; if (!FICHAS[op.rival] || op.rival === op.yo) op.rival = op.yo === 'cabra' ? 'gorila' : 'cabra';
 
 await Promise.race([Promise.all([document.fonts.load('40px "Alfa Slab One"'), document.fonts.load('600 17px "Barlow Semi Condensed"')]), new Promise(r => setTimeout(r, 2500))]).catch(() => {});
@@ -63,7 +64,7 @@ $('b-raqueta').onclick = () => { son.abre(); muestra('raqueta'); }; $('b-lista')
 $('b-jugar').onclick = () => (amigo?.activo() ? amigo.entra() : empieza()); $('b-rev').onclick = () => { if (!amigo?.otra()) empieza(); }; $('b-cam').onclick = $('b-salir').onclick = () => { pausado = false; son.duerme(false); if (amigo?.activo()) amigo.sale(); else inicio(); };
 const pausa = v => { if (pantalla !== 'juego' || (P && P.fase === 'fin')) return; if (!P.atiende) { pausado = v; son.duerme(v); } $('p-dos').hidden = !P.atiende; $('t-pausa').textContent = P.atiende ? 'El partido sigue' : 'Pausa'; muestra(v ? 'pausa' : 'hud'); }; $('b-pausa').onclick = () => pausa(true); $('b-seguir').onclick = () => pausa(false);
 $('b-son').onclick = () => { op.mudo = !op.mudo; son.calla(op.mudo); pinta(); }; document.addEventListener('visibilitychange', () => { if (document.hidden) { if (P && !P.atiende) pausa(true); son.duerme(true); } else if (!pausado) son.duerme(false); });
-for (const b of ['b-mus', 'b-mus2']) $(b).onclick = () => { op.musica = !op.musica; son.abre(); mus.prende(op.musica); pinta(); };
+for (const b of ['b-mus', 'b-mus2']) $(b).onclick = () => { op.musica = !op.musica; if (op.musica && op.mudo) { op.mudo = false; son.calla(false); } son.abre(); mus.prende(op.musica); pinta(); $('nota').textContent = op.musica ? 'Música encendida.' : 'Música apagada.'; $('nota').hidden = false; };
 // los teléfonos solo dejan sonar después del primer toque
 for (const t of ['click', 'touchend', 'keydown']) addEventListener(t, () => { if (pausado) return; son.abre(); son.calla(op.mudo); mus.suena(); }, { capture: true, passive: true });
 $('b-cop').onclick = async e => { const b = e.currentTarget; try { await navigator.clipboard.writeText(esteDia); b.textContent = 'Copiado'; } catch { b.textContent = 'No se pudo copiar'; } setTimeout(() => { b.textContent = 'Copiar resultado'; }, 1600); };
@@ -169,4 +170,4 @@ function tic(dt) {
 son.calla(op.mudo); mus.prende(op.musica);
 if (amigo) { amigo.monta({ op, cuerda, inicio, empieza, muestra, corta() { inicio(); }, get P() { return P; } }); amigo.recibe(); } else { $('b-amigo').hidden = true; $('a-amigo').hidden = !$('a-amigo').href; }
 inicio(); M[op.yo].raiz.position.set(-0.98, 0, 3.45); M[op.rival].raiz.position.set(0.98, 0, 2.6); camara(9); $('espera').hidden = true; requestAnimationFrame(cuadro);
-if (new URLSearchParams(location.search).has('prueba')) window.juego = { R, get P() { return P; }, M, cam, op, get pantalla() { return pantalla; }, termina, tic, mus, amigo, foto() { R.render(S, cam); }, quieto(v) { cuadro.quieto = v; }, get plan() { return planYo; } };
+if (new URLSearchParams(location.search).has('prueba')) window.juego = { R, get P() { return P; }, M, cam, op, get pantalla() { return pantalla; }, termina, tic, mus, son, amigo, foto() { R.render(S, cam); }, quieto(v) { cuadro.quieto = v; }, get plan() { return planYo; } };

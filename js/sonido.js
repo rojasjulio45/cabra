@@ -1,16 +1,26 @@
 // Todo el sonido se fabrica acá: el golpe suena más seco o más blando según la cuerda y la tensión.
-let ac = null, sal = null, ruido = null, amb = null, mudo = false;
+let ac = null, sal = null, bus = null, ruido = null, amb = null, mudo = false, dormido = false, callado = null;
 const SECO = { alu: 1.25, hyper: 1.05, '4g': 1.12, poly: 0.72 };
+/**
+ * En iPhone, con el teléfono en silencio, los sonidos fabricados quedan mudos, pero los de un reproductor normal no.
+ * Por eso se deja andando un reproductor con puro silencio: mientras suena, el teléfono trata al juego como música.
+ */
+const IPHONE = 'audioSession' in navigator || /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+function destapa() {
+  if (!IPHONE || mudo || dormido) return; try { navigator.audioSession.type = 'playback'; } catch { /* dentro de otra página no se puede */ }
+  if (!callado) { const n = 8000, b = new Uint8Array(44 + n).fill(128), v = new DataView(b.buffer), t = (i, s) => [...s].forEach((c, k) => { b[i + k] = c.charCodeAt(0); }); t(0, 'RIFF'); v.setUint32(4, 36 + n, true); t(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); t(36, 'data'); v.setUint32(40, n, true); let s = ''; for (const c of b) s += String.fromCharCode(c); callado = new Audio('data:audio/wav;base64,' + btoa(s)); callado.loop = true; callado.setAttribute('playsinline', ''); callado.setAttribute('x-webkit-airplay', 'deny'); }
+  if (callado.paused) callado.play().catch(() => { /* se intenta de nuevo en el próximo toque */ });
+}
 export function abre() {
-  if (ac) { ac.resume(); return; }
+  dormido = false; destapa(); if (ac) { if (ac.state !== 'running') ac.resume(); return; }
   const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
-  ac = new C(); sal = ac.createGain(); sal.gain.value = mudo ? 0 : 0.9; const c = ac.createDynamicsCompressor(); sal.connect(c); c.connect(ac.destination);
+  ac = new C(); sal = ac.createGain(); sal.gain.value = mudo ? 0 : 0.9; const c = ac.createDynamicsCompressor(); sal.connect(c); c.connect(ac.destination); bus = ac.createGain(); bus.gain.value = mudo ? 0 : 1; bus.connect(ac.destination);
   ruido = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const d = ruido.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   amb = ac.createGain(); amb.gain.value = 0.02; const s = soplo(), f = filtro('bandpass', 620, 0.6); s.loop = true; s.connect(f); f.connect(amb); amb.connect(sal); s.start(); ac.resume();
 }
-export const contexto = () => (ac ? { ac, sal } : null);
-export const calla = v => { mudo = v; if (sal) sal.gain.setTargetAtTime(v ? 0 : 0.9, ac.currentTime, 0.02); };
-export const duerme = v => { if (ac) v ? ac.suspend() : ac.resume(); };
+export const contexto = () => (ac ? { ac, sal: bus } : null);
+export const calla = v => { mudo = v; if (ac) { sal.gain.setTargetAtTime(v ? 0 : 0.9, ac.currentTime, 0.02); bus.gain.setTargetAtTime(v ? 0 : 1, ac.currentTime, 0.02); v ? callado?.pause() : destapa(); } };
+export const duerme = v => { dormido = v; if (!ac) return; if (v) { ac.suspend(); callado?.pause(); } else { ac.resume(); destapa(); } };
 const soplo = () => { const s = ac.createBufferSource(); s.buffer = ruido; return s; }, filtro = (t, f, q) => { const b = ac.createBiquadFilter(); b.type = t; b.frequency.value = f; b.Q.value = q; return b; };
 function nota(tipo, f0, f1, dur, vol, t = 0) { const o = ac.createOscillator(), g = ac.createGain(), T = ac.currentTime + t; o.type = tipo; o.frequency.setValueAtTime(f0, T); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), T + dur); g.gain.setValueAtTime(0.0001, T); g.gain.linearRampToValueAtTime(vol, T + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, T + dur); o.connect(g); g.connect(sal); o.start(T); o.stop(T + dur + 0.02); }
 function chasquido(f, q, dur, vol, t = 0, tipo = 'bandpass') { const s = soplo(), b = filtro(tipo, f, q), g = ac.createGain(), T = ac.currentTime + t; g.gain.setValueAtTime(vol, T); g.gain.exponentialRampToValueAtTime(0.0001, T + dur); s.connect(b); b.connect(g); g.connect(sal); s.start(T, Math.random() * 1.5, dur + 0.05); }

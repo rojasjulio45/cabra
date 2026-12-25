@@ -1,8 +1,8 @@
 // La cumbia del juego (original, hecha con musica/cumbia.py). En el menú suena de frente; en el partido, como desde afuera de la cancha.
 import { contexto } from './sonido.js';
-const DURA = 104.554444, BORDE = 0.25, TONO = { menu: [0.5, 16000], juego: [0.2, 2300], fiesta: [0.62, 16000] };
+const DURA = 104.554444, BORDE = 0.25, TONO = { menu: [0.8, 16000], juego: [0.34, 4500], fiesta: [0.92, 16000] };
 let datos = null, pide = null, nodo = null, quiero = true, modo = 'menu';
-const trae = () => (pide ??= fetch(new URL('../musica/cumbia.mp3', import.meta.url)).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(b => new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, 1, 32000).decodeAudioData(b)).then(d => { datos = d; }).then(() => cuenta('Música'), () => { pide = null; cuenta('Música: no se pudo cargar'); }));
+const trae = () => (pide ??= fetch(new URL('../musica/cumbia.mp3', import.meta.url)).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(b => new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, 1, 32000).decodeAudioData(b)).then(d => { datos = d; }).then(() => cuenta('Música'), () => { pide = null; cuenta('Música: no se pudo cargar'); const n = document.getElementById('nota'); n.textContent = 'No se pudo cargar la música. Toca la nota musical para intentar de nuevo.'; n.hidden = false; }));
 /** Deja dicho en el botón si la música cargó, para quien no ve la pantalla y para saber qué pasó. */
 const cuenta = t => document.getElementById('b-mus').setAttribute('aria-label', t);
 export async function suena() {
