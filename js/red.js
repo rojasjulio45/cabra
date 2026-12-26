@@ -15,7 +15,7 @@ class Cartero {
     if (this.cerrado) return; clearTimeout(this.rel); let w; try { w = this.w = new WebSocket(this.url, 'mqtt'); } catch { return; } w.binaryType = 'arraybuffer'; this.resto = new Uint8Array(0);
     w.onopen = () => this.envia(0x10, [...this.txt('MQTT'), 4, this.quien ? 0xc2 : 2, 0, 40, ...this.txt(PRE + azarTexto(10)), ...(this.quien ? [...this.txt(this.quien), ...this.txt(this.clave)] : [])]);
     w.onmessage = e => { if (w === this.w && e.data instanceof ArrayBuffer) this.lee(new Uint8Array(e.data)); };
-    w.onclose = () => { if (w !== this.w) return; this.vivo = false; clearInterval(this.pul); if (!this.cerrado) this.rel = setTimeout(() => this.abre(), Math.min(8000, 700 * 2 ** this.intento++)); };
+    w.onclose = e => { if (w !== this.w) return; this.cayo = e.code; this.vivo = false; clearInterval(this.pul); if (!this.cerrado) this.rel = setTimeout(() => this.abre(), Math.min(8000, 700 * 2 ** this.intento++)); };
   }
   txt(s) { const b = new TextEncoder().encode(s); return [b.length >> 8, b.length & 255, ...b]; }
   envia(tipo, cuerpo) { if (this.w?.readyState !== 1) return; const l = []; let n = cuerpo.length; do { let d = n % 128; n = n >> 7; if (n) d |= 128; l.push(d); } while (n); this.w.send(new Uint8Array([tipo, ...l, ...cuerpo])); }
@@ -23,7 +23,7 @@ class Cartero {
     const b = new Uint8Array(this.resto.length + d.length); b.set(this.resto); b.set(d, this.resto.length); let i = 0;
     while (i < b.length) {
       let j = i + 1, n = 0, m = 1, k = 0; do { if (j >= b.length || k++ > 3) { this.resto = b.slice(i); return; } n += (b[j] & 127) * m; m *= 128; } while (b[j++] & 128);
-      if (n > 65536) return this.w.close(); if (j + n > b.length) break; const t = b[i] >> 4, c = b.subarray(j, j + n); i = j + n;
+      if (n > 65536) return this.w.close(); if (j + n > b.length) break; const t = b[i] >> 4, c = b.subarray(j, j + n); i = j + n; this.dijo = `${t}/${t === 2 ? c[1] : t === 9 ? c[2] : ''}`;
       if (t === 2 && c[1] === 0) { this.envia(0x82, [0, 1, ...this.txt(this.oye), 0]); clearInterval(this.pul); this.pul = setInterval(() => this.envia(0xc0, []), 25000); }
       else if (t === 9) { this.vivo = true; this.intento = 0; } else if (t === 3) { const l = (c[0] << 8) | c[1]; this.llega(new TextDecoder().decode(c.subarray(2 + l))); }
     }
