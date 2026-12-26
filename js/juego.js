@@ -12,9 +12,10 @@ const amigo = EN_LINEA ? await import('./amigo.js') : null;
 
 const $ = i => document.getElementById(i), lim = (v, a, b) => Math.max(a, Math.min(b, v)), quieto = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const guarda = { lee(k, d) { try { return JSON.parse(localStorage.getItem('cabra.' + k)) ?? d; } catch { return d; } }, pon(k, v) { try { localStorage.setItem('cabra.' + k, JSON.stringify(v)); } catch { /* sin memoria se juega igual */ } } };
-const op = Object.assign({ yo: 'cabra', rival: 'gorila', nivel: 'suave', cuerda: 'alu', kg: KG_BASE, mudo: false, musica: true }, guarda.lee('op', {})), hist = Object.assign({ jugados: 0, ganados: 0, peloteo: 0 }, guarda.lee('hist', {}));
+const op = Object.assign({ yo: 'cabra', rival: 'gorila', nivel: 'suave', cuerda: 'alu', kg: KG_BASE, mudo: false, musica: 'cumbia' }, guarda.lee('op', {})), hist = Object.assign({ jugados: 0, ganados: 0, peloteo: 0 }, guarda.lee('hist', {}));
 const cuerda = () => CUERDAS.find(c => c.id === op.cuerda) || CUERDAS[0];
-if (op.v !== 2) Object.assign(op, { v: 2, musica: true, mudo: false }); // al estrenar la cumbia, parte sonando
+if (op.v !== 2) Object.assign(op, { v: 2, musica: 'cumbia', mudo: false }); // al estrenar la cumbia, parte sonando
+if (typeof op.musica === 'boolean') op.musica = op.musica ? 'cumbia' : 'nada'; if (!['cumbia', 'mia', 'nada'].includes(op.musica)) op.musica = 'cumbia';
 const QUIENES = Object.keys(FICHAS); if (!FICHAS[op.yo]) op.yo = 'cabra'; if (!FICHAS[op.rival] || op.rival === op.yo) op.rival = op.yo === 'cabra' ? 'gorila' : 'cabra';
 
 await Promise.race([Promise.all([document.fonts.load('40px "Alfa Slab One"'), document.fonts.load('600 17px "Barlow Semi Condensed"')]), new Promise(r => setTimeout(r, 2500))]).catch(() => {});
@@ -41,7 +42,7 @@ const marcas = Array.from({ length: 10 }, () => { const m = new T.Mesh(new T.Cir
 let P = null, pantalla = 'inicio', W = 1, H = 1, euforia = 0, meneo = 0, congela = 0, foco = null, planYo = null, ensena = guarda.lee('visto', false) ? 0 : 3, avisoT = 0, globoT = 0, lista = false, reloj = 0, pausado = false, esteDia = null;
 let sucio = true; const alLado = () => W >= 900 || (W > H && H < 500);
 const mide = () => { W = innerWidth; H = innerHeight; sucio = true; R.setSize(W, H, false); cam.aspect = W / H; pol.material.uniforms.h.value = H * R.getPixelRatio(); }; addEventListener('resize', mide); mide();
-const muestra = id => { for (const s of ['titulo', 'panel', 'raqueta', 'sala', 'hud', 'pausa', 'final']) $(s).hidden = !id.split(' ').includes(s); };
+const muestra = id => { for (const s of ['titulo', 'panel', 'raqueta', 'musica', 'sala', 'hud', 'pausa', 'final']) $(s).hidden = !id.split(' ').includes(s); };
 const avisa = (t, s = '', dur = 1.7) => { const a = $('aviso'); a.children[0].textContent = t; a.children[1].textContent = s; a.children[1].hidden = !s; a.hidden = false; a.classList.remove('pum'); void a.offsetWidth; a.classList.add('pum'); avisoT = dur; };
 const pista = t => { $('pista').hidden = !t; if (t) $('pista').textContent = t; };
 const globo = (t, c) => { const g = $('globo'); g.textContent = t; g.style.color = c; globoT = 0.75; };
@@ -56,15 +57,22 @@ function pinta() {
   $('t-duelo').textContent = `${FICHAS[op.yo].n} contra ${FICHAS[op.rival].art}`; $('es').textContent = FICHAS[op.yo].es;
   $('yo-' + op.yo).checked = $('rival-' + op.rival).checked = $('niv-' + op.nivel).checked = $('cue-' + op.cuerda).checked = true; $('kg').value = op.kg; $('kg-v').textContent = kgT(); $('r-res').textContent = `${cuerda().n}, ${kgT()}`;
   const e = encordado(cuerda(), op.kg); [e.pot, e.ef, e.con].forEach((v, i) => { const d = $('barras').children[i]; d.querySelector('u').style.width = v + '%'; d.querySelector('em').textContent = Math.round(v); });
-  $('record').hidden = !hist.jugados; $('record').textContent = `Llevas ${hist.ganados} de ${hist.jugados} partidos ganados. Peloteo más largo: ${hist.peloteo} golpes.`; $('b-son').setAttribute('aria-pressed', op.mudo); $('b-son').setAttribute('aria-label', op.mudo ? 'Activar sonido' : 'Silenciar'); $('ondas').style.display = op.mudo ? 'none' : ''; for (const b of ['b-mus', 'b-mus2']) $(b).setAttribute('aria-pressed', op.musica); if (!amigo?.activo()) guarda.pon('op', op);
+  $('record').hidden = !hist.jugados; $('record').textContent = `Llevas ${hist.ganados} de ${hist.jugados} partidos ganados. Peloteo más largo: ${hist.peloteo} golpes.`; $('b-son').setAttribute('aria-pressed', op.mudo); $('b-son').setAttribute('aria-label', op.mudo ? 'Activar sonido' : 'Silenciar'); $('ondas').style.display = op.mudo ? 'none' : ''; for (const b of ['b-mus', 'b-mus2']) $(b).setAttribute('aria-pressed', op.musica !== 'nada'); $('mus-' + op.musica).checked = true; if (!amigo?.activo()) guarda.pon('op', op);
 }
 for (const [n, k] of [['yo', 'yo'], ['rival', 'rival'], ['niv', 'nivel'], ['cue', 'cuerda']]) for (const i of document.getElementsByName(n)) i.addEventListener('change', () => { const antes = op[k]; op[k] = i.value; son.abre(); son.boton(); if (k === 'yo' || k === 'rival') { const o = k === 'yo' ? 'rival' : 'yo'; if (op[o] === op[k]) op[o] = antes; convoca(); M[op[o]].hace(null); M[op[k]].hace('saluda'); son.voz(op[k]); } if (k === 'cuerda') son.golpe(op.cuerda, op.kg, 1); pinta(); });
 $('kg').addEventListener('input', e => { op.kg = +e.target.value; pinta(); }); $('kg').addEventListener('change', () => { son.abre(); son.golpe(op.cuerda, op.kg, 1); });
 $('b-raqueta').onclick = () => { son.abre(); muestra('raqueta'); }; $('b-lista').onclick = () => { son.boton(); muestra('titulo panel'); };
-$('b-jugar').onclick = () => (amigo?.activo() ? amigo.entra() : empieza()); $('b-rev').onclick = () => { if (!amigo?.otra()) empieza(); }; $('b-cam').onclick = $('b-salir').onclick = () => { pausado = false; son.duerme(false); if (amigo?.activo()) amigo.sale(); else inicio(); };
-const pausa = v => { if (pantalla !== 'juego' || (P && P.fase === 'fin')) return; if (!P.atiende) { pausado = v; son.duerme(v); } $('p-dos').hidden = !P.atiende; $('t-pausa').textContent = P.atiende ? 'El partido sigue' : 'Pausa'; muestra(v ? 'pausa' : 'hud'); }; $('b-pausa').onclick = () => pausa(true); $('b-seguir').onclick = () => pausa(false);
-$('b-son').onclick = () => { op.mudo = !op.mudo; son.calla(op.mudo); pinta(); }; document.addEventListener('visibilitychange', () => { if (document.hidden) { if (P && !P.atiende) pausa(true); son.duerme(true); } else if (!pausado) son.duerme(false); });
-for (const b of ['b-mus', 'b-mus2']) $(b).onclick = () => { op.musica = !op.musica; if (op.musica && op.mudo) { op.mudo = false; son.calla(false); } son.abre(); mus.prende(op.musica); pinta(); $('nota').textContent = op.musica ? 'Música encendida.' : 'Música apagada.'; $('nota').hidden = false; };
+$('b-jugar').onclick = () => (amigo?.activo() ? amigo.entra() : empieza()); $('b-rev').onclick = () => { if (!amigo?.otra()) empieza(); }; $('b-cam').onclick = $('b-salir').onclick = () => { pausado = false; son.duerme(false); mus.duerme(false); if (amigo?.activo()) amigo.sale(); else inicio(); };
+const pausa = v => { if (pantalla !== 'juego' || (P && P.fase === 'fin')) return; if (!P.atiende) { pausado = v; son.duerme(v); mus.duerme(v); } $('p-dos').hidden = !P.atiende; $('t-pausa').textContent = P.atiende ? 'El partido sigue' : 'Pausa'; muestra(v ? 'pausa' : 'hud'); }; $('b-pausa').onclick = () => pausa(true); $('b-seguir').onclick = () => pausa(false);
+$('b-son').onclick = () => { op.mudo = !op.mudo; son.calla(op.mudo); pinta(); }; document.addEventListener('visibilitychange', () => { if (document.hidden) { if (P && !P.atiende) pausa(true); son.duerme(true); mus.duerme(true); } else if (!pausado) { son.duerme(false); mus.duerme(false); } });
+/** Qué música suena: la cumbia, una canción propia o nada. */
+async function musica(v) {
+  op.musica = v; if (v !== 'nada') { op.previa = v; if (op.mudo) { op.mudo = false; son.calla(false); } } son.conFondo(v !== 'nada'); son.abre(); const n = v === 'mia' ? await mus.recuerda() : null; mus.prende(v); pinta();
+  $('m-dice').textContent = v === 'cumbia' ? 'La cumbia original del juego.' : v === 'nada' ? 'Puedes dejar puesto Spotify en tu teléfono y jugar con eso de fondo.' : n ? `Suena: ${n}` : 'Elige un audio guardado en tu teléfono. Suena solo para ti y no se sube a ninguna parte.'; $('b-elige').hidden = v !== 'mia'; $('b-elige').textContent = n ? 'Cambiar canción' : 'Elegir canción';
+}
+for (const m of ['cumbia', 'mia', 'nada']) $('mus-' + m).addEventListener('change', () => { son.boton(); musica(m); });
+$('b-mus').onclick = () => { musica(op.musica); muestra('musica'); }; $('b-mus2').onclick = () => musica(op.musica === 'nada' ? op.previa || 'cumbia' : 'nada'); $('b-elige').onclick = () => $('archivo').click(); $('b-listo2').onclick = () => { son.boton(); muestra('titulo panel'); };
+$('archivo').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; await mus.elige(f); musica('mia'); }; mus.alAvisar(t => { for (const n of ['nota', 'm-dice']) { $(n).textContent = t; $(n).hidden = false; } });
 // los teléfonos solo dejan sonar después del primer toque
 for (const t of ['click', 'touchend', 'keydown']) addEventListener(t, () => { if (pausado) return; son.abre(); son.calla(op.mudo); mus.suena(); }, { capture: true, passive: true });
 $('b-cop').onclick = async e => { const b = e.currentTarget; try { await navigator.clipboard.writeText(esteDia); b.textContent = 'Copiado'; } catch { b.textContent = 'No se pudo copiar'; } setTimeout(() => { b.textContent = 'Copiar resultado'; }, 1600); };
@@ -123,7 +131,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && pantalla === 'juego
 // ---------- cámara
 const pos = new T.Vector3(0, 3, 12), mira = new T.Vector3(0, 1, 0), pq = new T.Vector3(), mq = new T.Vector3(); let fovQ = 50, corr = 0, corrQ = 0;
 function camara(dt) {
-  const alto = W / H < 0.8, panel = pantalla === 'inicio' ? (['panel', 'raqueta', 'sala'].map($).find(p => !p.hidden)) : pantalla === 'final' ? $('final') : null; corrQ = 0; let lado = 0, vel = 5;
+  const alto = W / H < 0.8, panel = pantalla === 'inicio' ? (['panel', 'raqueta', 'musica', 'sala'].map($).find(p => !p.hidden)) : pantalla === 'final' ? $('final') : null; corrQ = 0; let lado = 0, vel = 5;
   if (panel && !panel.hidden) { const r = panel.getBoundingClientRect(); if (!alLado()) corrQ = (H - r.top) / 2 - 26; else lado = (W - r.left) / 2; }
   if (pantalla === 'inicio') { const util = alLado() ? H * (H < 500 ? 0.84 : 1) : Math.max(180, H - (panel?.offsetHeight || 300) - 90), d = Math.max(4.4 / (2 * Math.tan((40 * Math.PI) / 360) * Math.min(cam.aspect, alLado() ? (W - (panel?.offsetWidth || 420) - 20) / H : 9)), (3.1 * H) / (util * 2 * Math.tan((40 * Math.PI) / 360))); pq.set(Math.sin(reloj * 0.35) * 0.35, 1.55, 3 + d); mq.set(0, 1.32, 3); fovQ = 40; }
   else if (foco) { const d = (alto ? 5.6 : 6.4) * (pantalla === 'final' ? 1.5 : 1); pq.set(foco.x + 0.7, 1.9, foco.z + d); mq.set(foco.x, { cabra: 1.45, gorila: 1.3, refri: 1.3, moreno: 1.0 }[foco.quien], foco.z); fovQ = 44; vel = 4.2; if (pantalla === 'juego') corrQ = -H * (alto ? 0.09 : 0.19); }
@@ -167,7 +175,7 @@ function tic(dt) {
   if (P) for (const J of P.j) if (pantalla === 'final') M[J.quien].raiz.position.set(J.x, 0, J.z);
   camara(dt); adorna(dt);
 }
-son.calla(op.mudo); mus.prende(op.musica);
+son.calla(op.mudo); son.conFondo(op.musica !== 'nada'); if (op.musica === 'mia') await mus.recuerda(); mus.prende(op.musica);
 if (amigo) { amigo.monta({ op, cuerda, inicio, empieza, muestra, corta() { inicio(); }, get P() { return P; } }); amigo.recibe(); } else { $('b-amigo').hidden = true; $('a-amigo').hidden = !$('a-amigo').href; }
 inicio(); M[op.yo].raiz.position.set(-0.98, 0, 3.45); M[op.rival].raiz.position.set(0.98, 0, 2.6); camara(9); $('espera').hidden = true; requestAnimationFrame(cuadro);
 if (new URLSearchParams(location.search).has('prueba')) window.juego = { R, get P() { return P; }, M, cam, op, get pantalla() { return pantalla; }, termina, tic, mus, son, amigo, foto() { R.render(S, cam); }, quieto(v) { cuadro.quieto = v; }, get plan() { return planYo; } };

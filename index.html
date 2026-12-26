@@ -51,7 +51,7 @@ h1,h2,p{margin:0}button,input{font:inherit;color:inherit}button{cursor:pointer}
 .lanza{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}.lanza .otro{min-height:58px}a.otro{display:grid;place-items:center;color:inherit;text-decoration:none;text-align:center}.lanza:has(>[hidden]+[hidden]){grid-template-columns:minmax(0,1fr)}
 button:disabled{opacity:.55;cursor:default}.seg label:has(:disabled){opacity:.35}
 #reto{display:none;font-size:20px;line-height:1.15;text-wrap:balance}.reto #reto{display:block;order:-1}.reto #l-ri,.reto #contra,.reto #l-ni,.reto #niveles,.reto #record{display:none}
-#sala h2{font-size:28px;line-height:1.05}#s-url{background:var(--hondo);border-radius:10px;padding:12px 14px;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}#s-estado{font-size:16px;color:var(--crema)}
+#sala h2,#musica h2{font-size:28px;line-height:1.05}#m-dice{min-height:3em;overflow-wrap:anywhere}#s-url{background:var(--hondo);border-radius:10px;padding:12px 14px;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}#s-estado{font-size:16px;color:var(--crema)}
 #corte{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);background:var(--verde);padding:12px 18px;border-radius:10px;font-size:19px;text-align:center;width:max-content;max-width:calc(100% - 32px)}
 .chico{font-size:14px;font-weight:500;color:#e4d9bf;line-height:1.3}
 .barras{display:grid;gap:7px}.barras div{display:grid;grid-template-columns:74px minmax(0,1fr) 28px;align-items:center;gap:10px;font-size:16px}
@@ -77,7 +77,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;heigh
 #globo{position:absolute;left:0;top:0;font-size:24px;text-shadow:0 2px 0 var(--hondo);white-space:nowrap}
 #final h2{font-size:clamp(26px,8vw,38px);line-height:1.02;text-wrap:balance}#sala .dos .jugar{font-size:19px}#final dl{margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#final dl div{background:var(--hondo);border-radius:10px;padding:9px 10px}#final dt{font-size:14px;font-weight:500;color:#e4d9bf;line-height:1.15}#final dd{margin:0;font-size:25px}
 #espera{position:fixed;inset:0;background:var(--verde);display:grid;place-content:center;text-align:center;padding:24px;font-size:19px}
-@media (min-width:900px){#panel,#raqueta,#sala,#final{left:auto;right:32px;bottom:50%;transform:translateY(50%);border-radius:18px;width:420px}#titulo{right:452px}}
+@media (min-width:900px){#panel,#raqueta,#musica,#sala,#final{left:auto;right:32px;bottom:50%;transform:translateY(50%);border-radius:18px;width:420px}#titulo{right:452px}}
 @media (orientation:landscape) and (max-height:499px){.hoja{left:auto;right:0;top:0;bottom:0;transform:none;width:min(50%,390px);max-height:none;border-radius:0;align-content:safe center;gap:7px;padding:10px max(14px,env(safe-area-inset-right,0px)) 10px 14px}#titulo{right:min(50%,390px);top:10px}#titulo h1{font-size:24px}#aviso{top:22%}#pista{bottom:12px}.barras{gap:3px}input[type=range]{height:32px}}
 @media (max-height:640px) and (max-width:899px){.hoja{gap:8px;padding-top:12px}.quienes{gap:6px 12px}.op{min-height:52px;padding:6px 10px}.jugar,.lanza .otro{min-height:50px}#titulo h1{font-size:28px}}
 </style>
@@ -97,6 +97,13 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;heigh
  <div><div class="kg"><label for="kg">Tensión</label><output id="kg-v" for="kg"></output></div><input type="range" id="kg" min="17" max="27" step="0.5" value="21"><div class="ends chico"><span>Más salida</span><span>Más control</span></div></div>
  <p class="chico">Puntajes de Tennis Warehouse. Cómo cambian con la tensión lo decide el juego.</p>
  <button class="jugar slab" id="b-lista" type="button">Lista</button>
+</section>
+<section id="musica" class="hoja" aria-label="Música" hidden>
+ <h2 class="slab">Música</h2>
+ <div class="seg" role="radiogroup" aria-label="Qué música suena"><label><input type="radio" name="mus" id="mus-cumbia" value="cumbia">Cumbia</label><label><input type="radio" name="mus" id="mus-mia" value="mia">Mi canción</label><label><input type="radio" name="mus" id="mus-nada" value="nada">Nada</label></div>
+ <p id="m-dice" role="status"></p>
+ <button class="otro" id="b-elige" type="button" hidden>Elegir canción</button><input type="file" id="archivo" accept="audio/*,.mp3,.m4a,.wav" aria-label="Elegir canción" hidden>
+ <button class="jugar slab" id="b-listo2" type="button">Listo</button>
 </section>
 <section id="sala" class="hoja" aria-label="Invitar a un amigo" hidden>
  <h2 class="slab">Invita a un amigo</h2><p>Mándale este enlace. Cuando entre y elija jugador, el partido parte solo.</p>
@@ -118,7 +125,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;heigh
  <div class="dos"><button class="otro" id="b-cop" type="button">Copiar resultado</button><button class="otro" id="b-cam" type="button">Cambiar jugador</button></div>
 </section>
 <div id="espera" role="status">Regando la cancha</div>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js"}}</script>
+<script type="importmap">{"imports": {"three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js", "./js/amigo.js": "./js/amigo.js?v=c6792104", "./js/cancha.js": "./js/cancha.js?v=c6792104", "./js/duelo.js": "./js/duelo.js?v=c6792104", "./js/fisica.js": "./js/fisica.js?v=c6792104", "./js/juego.js": "./js/juego.js?v=c6792104", "./js/moreno.js": "./js/moreno.js?v=c6792104", "./js/musica.js": "./js/musica.js?v=c6792104", "./js/partido.js": "./js/partido.js?v=c6792104", "./js/personajes.js": "./js/personajes.js?v=c6792104", "./js/piezas.js": "./js/piezas.js?v=c6792104", "./js/red.js": "./js/red.js?v=c6792104", "./js/refri.js": "./js/refri.js?v=c6792104", "./js/sitio.js": "./js/sitio.js?v=c6792104", "./js/sonido.js": "./js/sonido.js?v=c6792104"}}</script>
 <script type="module">import('./js/juego.js').catch(e=>{console.error(e);document.getElementById('espera').textContent=document.createElement('canvas').getContext('webgl2')?'No se pudo cargar el juego. Revisa la conexión y vuelve a abrirlo.':'Este navegador no puede mostrar el juego en 3D. Ábrelo en Chrome o en Safari.'})</script>
 </body>
 </html>

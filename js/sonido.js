@@ -1,5 +1,5 @@
 // Todo el sonido se fabrica acá: el golpe suena más seco o más blando según la cuerda y la tensión.
-let ac = null, sal = null, bus = null, ruido = null, amb = null, mudo = false, dormido = false, callado = null;
+let ac = null, sal = null, bus = null, ruido = null, amb = null, mudo = false, dormido = false, fondo = true, callado = null;
 const SECO = { alu: 1.25, hyper: 1.05, '4g': 1.12, poly: 0.72 };
 /**
  * En iPhone, con el teléfono en silencio, los sonidos fabricados quedan mudos, pero los de un reproductor normal no.
@@ -7,10 +7,12 @@ const SECO = { alu: 1.25, hyper: 1.05, '4g': 1.12, poly: 0.72 };
  */
 const IPHONE = 'audioSession' in navigator || /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 function destapa() {
-  if (!IPHONE || mudo || dormido) return; try { navigator.audioSession.type = 'playback'; } catch { /* dentro de otra página no se puede */ }
+  if (!IPHONE || mudo || dormido || !fondo) return; try { navigator.audioSession.type = 'playback'; } catch { /* dentro de otra página no se puede */ }
   if (!callado) { const n = 8000, b = new Uint8Array(44 + n).fill(128), v = new DataView(b.buffer), t = (i, s) => [...s].forEach((c, k) => { b[i + k] = c.charCodeAt(0); }); t(0, 'RIFF'); v.setUint32(4, 36 + n, true); t(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); t(36, 'data'); v.setUint32(40, n, true); let s = ''; for (const c of b) s += String.fromCharCode(c); callado = new Audio('data:audio/wav;base64,' + btoa(s)); callado.loop = true; callado.setAttribute('playsinline', ''); callado.setAttribute('x-webkit-airplay', 'deny'); }
   if (callado.paused) callado.play().catch(() => { /* se intenta de nuevo en el próximo toque */ });
 }
+/** Sin música propia, el juego se hace a un lado para que siga sonando lo que la persona tenga puesto, como Spotify. */
+export function conFondo(v) { fondo = v; if (!IPHONE) return; if (v) { if (ac) destapa(); } else { callado?.pause(); try { navigator.audioSession.type = 'ambient'; } catch { /* dentro de otra página no se puede */ } } }
 export function abre() {
   dormido = false; destapa(); if (ac) { if (ac.state !== 'running') ac.resume(); return; }
   const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
